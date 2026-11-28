@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SiPelagar - Lapas Narkotika Kelas IIA Sungguminasa</title>
+  
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --primary-color: #1e3a8a;
+      --secondary-color: #0f172a;
+      --accent-color: #3b82f6;
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f8fafc;
+      color: #334155;
+    }
+
+    .navbar-brand {
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .card-dashboard {
+      border: none;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+      transition: transform 0.2s;
+    }
+
+    .card-dashboard:hover {
+      transform: translateY(-2px);
+    }
+
+    .badge-status {
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 20px;
+    }
+
+    /* Status Colors */
+    .status-proses-pemeriksaan { background-color: #fee2e2; color: #991b1b; }
+    .status-bap-diserahkan { background-color: #fef3c7; color: #92400e; }
+    .status-terima-hasil-tpp { background-color: #e0e7ff; color: #3730a3; }
+    .status-proses-register-f { background-color: #ffedd5; color: #9a3412; }
+    .status-terbit-sk-register-f { background-color: #dcfce7; color: #166534; }
+
+    /* Sync Live Toast Badge */
+    .live-badge {
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 12px;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.7; }
+      50% { opacity: 1; }
+      100% { opacity: 0.7; }
+    }
+
+    /* Login Overlay Screen */
+    #loginScreen {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: var(--bg-gradient);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Print View Custom CSS */
+    @media print {
+      body { background-color: #fff !important; font-size: 11pt; }
+      .no-print, nav, .btn, .card-header, #loginScreen, .modal, .nav-tabs { display: none !important; }
+      .card { border: none !important; box-shadow: none !important; }
+      .container-fluid { padding: 0 !important; }
+      .table { border: 1px solid #000 !important; }
+      .table th, .table td { border: 1px solid #000 !important; font-size: 10pt; }
+      .print-header { display: block !important; text-align: center; margin-bottom: 20px; }
+    }
+
+    .print-header { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Screen Login -->
+  <div id="loginScreen">
+    <div class="card shadow-lg border-0" style="width: 400px; border-radius: 16px;">
+      <div class="card-body p-4 text-center">
+        <div class="mb-3 text-primary">
+          <i class="fa-solid me-2 fa-shield-halved fa-3x"></i>
+        </div>
+        <h4 class="fw-bold mb-1">SiPelagar</h4>
+        <p class="text-muted small mb-4">Lapas Narkotika Kelas IIA Sungguminasa</p>
+
+        <form id="loginForm">
+          <div class="form-floating mb-3 text-start">
+            <input type="text" class="form-control" id="loginUsername" placeholder="Username" required>
+            <label for="loginUsername">Username</label>
+          </div>
+          <div class="form-floating mb-3 text-start">
+            <input type="password" class="form-control" id="loginPassword" placeholder="Password" required>
+            <label for="loginPassword">Password</label>
+          </div>
+          <div id="loginAlert" class="alert alert-danger d-none p-2 small mb-3"></div>
+          <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+            <i class="fa-solid fa-right-to-bracket me-2"></i> Masuk Aplikasi
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Aplikasi Main App Header -->
+  <div id="mainApp" class="d-none">
+    <nav class="navbar navbar-expand-lg navbar-dark no-print" style="background: var(--bg-gradient);">
+      <div class="container-fluid px-4">
+        <a class="navbar-brand d-flex align-items-center" href="#">
+          <i class="fa-solid fa-shield-halved me-2 text-warning"></i>
+          <div>
+            <span class="fs-6 d-block lh-1">SiPelagar</span>
+            <small style="font-size: 0.65rem;" class="text-light opacity-75">Lapas Narkotika Kelas IIA Sungguminasa</small>
+          </div>
+        </a>
+        
+        <div class="d-flex align-items-center">
+          <span class="badge bg-success text-white live-badge me-3 d-none d-md-inline-block">
+            <i class="fa-solid fa-arrows-rotate me-1"></i> Live Sync Active
+          </span>
+          <span class="text-white me-3 d-none d-md-inline small">
+            Login sebagai: <strong id="userRoleBadge" class="badge bg-warning text-dark ms-1">User</strong>
+          </span>
+          <button id="btnSettings" class="btn btn-outline-light btn-sm me-2 d-none" data-bs-toggle="modal" data-bs-target="#settingsModal">
+            <i class="fa-solid fa-gear me-1"></i> Pengaturan Akun
+          </button>
+          <button id="btnLogout" class="btn btn-danger btn-sm">
+            <i class="fa-solid fa-right-from-bracket me-1"></i> Keluar
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Content Wrapper -->
+    <div class="container-fluid px-4 py-4">
+
+      <!-- Header khusus Cetak -->
+      <div class="print-header">
+        <h3 class="fw-bold mb-0">LAPAS NARKOTIKA KELAS IIA SUNGGUMINASA</h3>
+        <p class="mb-1">REKAPITULASI DATA PELANGGARAN WARGA BINAAN PEMASYARAKATAN (WBP)</p>
+        <hr style="border: 2px solid #000;">
+      </div>
+
+      <!-- Live Sync Toast Notification -->
+      <div class="alert alert-info alert-dismissible fade show d-none no-print shadow-sm" id="syncToast" role="alert">
+        <i class="fa-solid fa-circle-info me-2"></i><strong>Sinkronisasi Otomatis:</strong> Data telah diperbarui dari perubahan akun Host.
+        <button type="button" class="btn-close" onclick="document.getElementById('syncToast').classList.add('d-none')"></button>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="row g-3 mb-4 no-print">
+        <div class="col-6 col-md">
+          <div class="card card-dashboard p-3 border-start border-4 border-danger">
+            <span class="text-muted small">Proses Pemeriksaan</span>
+            <h3 class="fw-bold mb-0 text-danger" id="countPemeriksaan">0</h3>
+          </div>
+        </div>
+        <div class="col-6 col-md">
+          <div class="card card-dashboard p-3 border-start border-4 border-warning">
+            <span class="text-muted small">BAP Diserahkan</span>
+            <h3 class="fw-bold mb-0 text-warning" id="countDiserahkan">0</h3>
+          </div>
+        </div>
+        <div class="col-6 col-md">
+          <div class="card card-dashboard p-3 border-start border-4 border-indigo" style="border-left-color: #6366f1 !important;">
+            <span class="text-muted small">Terima Hasil TPP</span>
+            <h3 class="fw-bold mb-0 style-indigo" style="color: #6366f1;" id="countTPP">0</h3>
+          </div>
+        </div>
+        <div class="col-6 col-md">
+          <div class="card card-dashboard p-3 border-start border-4 border-orange" style="border-left-color: #f97316 !important;">
+            <span class="text-muted small">Proses Register F</span>
+            <h3 class="fw-bold mb-0 text-orange" style="color: #f97316;" id="countRegF">0</h3>
+          </div>
+        </div>
+        <div class="col-6 col-md">
+          <div class="card card-dashboard p-3 border-start border-4 border-success">
+            <span class="text-muted small">Terbit SK Register F</span>
+            <h3 class="fw-bold mb-0 text-success" id="countSK">0</h3>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analytics Chart Section -->
+      <div class="row g-3 mb-4 no-print">
+        <div class="col-md-6">
+          <div class="card card-dashboard h-100">
+            <div class="card-header bg-white border-0 fw-bold d-flex align-items-center">
+              <i class="fa-solid fa-chart-simple text-danger me-2"></i> Top 5 Kamar Sering Melanggar
+            </div>
+            <div class="card-body">
+              <canvas id="chartKamar" style="max-height: 220px;"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card card-dashboard h-100">
+            <div class="card-header bg-white border-0 fw-bold d-flex align-items-center">
+              <i class="fa-solid fa-user-ninja text-warning me-2"></i> Top 5 WBP Sering Melanggar
+            </div>
+            <div class="card-body">
+              <canvas id="chartWbp" style="max-height: 220px;"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Control Bar & Filters -->
+      <div class="card card-dashboard mb-4">
+        <div class="card-body">
+          <div class="row g-3 align-items-center">
+            <div class="col-md-4">
+              <div class="input-group">
+                <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <input type="text" id="searchInput" class="form-control border-start-0 bg-light" placeholder="Cari Nama, Reg, Kasus...">
+              </div>
+            </div>
+            <div class="col-md-3">
+              <select id="filterStatus" class="form-select bg-light">
+                <option value="">Semua Status Workflow</option>
+                <option value="Proses Pemeriksaan">Proses Pemeriksaan</option>
+                <option value="BAP Diserahkan">BAP Diserahkan</option>
+                <option value="Terima Hasil TPP">Terima Hasil TPP</option>
+                <option value="Proses Register F">Proses Register F</option>
+                <option value="Terbit SK Register F">Terbit SK Register F</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <select id="filterBlok" class="form-select bg-light">
+                <option value="">Semua Blok</option>
+                <option value="Blok A">Blok A</option>
+                <option value="Blok B">Blok B</option>
+                <option value="Blok C">Blok C</option>
+                <option value="Blok Lansia">Blok Lansia</option>
+              </select>
+            </div>
+            <div class="col-md-3 text-end d-flex gap-2 justify-content-end no-print">
+              <button id="btnAddRecord" class="btn btn-primary d-none" data-bs-toggle="modal" data-bs-target="#recordModal">
+                <i class="fa-solid fa-plus me-1"></i> Tambah Data
+              </button>
+              <button onclick="window.print()" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-print me-1"></i> Cetak
+              </button>
+              <button id="btnExportCSV" class="btn btn-outline-success">
+                <i class="fa-solid fa-file-excel me-1"></i> Ekspor CSV
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Data Table -->
+      <div class="card card-dashboard">
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="mainTable">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-3">Tanggal</th>
+                  <th>Identitas WBP</th>
+                  <th>Kamar / Blok</th>
+                  <th>Jenis Pelanggaran</th>
+                  <th>Status Workflow</th>
+                  <th>Catatan / Keterangan</th>
+                  <th class="text-end pe-3 no-print">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody">
+                <!-- Records injected here -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal Form Tambah/Edit Data -->
+  <div class="modal fade" id="recordModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="recordModalTitle">Tambah Record Pelanggaran</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="recordForm">
+          <input type="hidden" id="recordId">
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Nama WBP</label>
+                <input type="text" class="form-control" id="namaWbp" required placeholder="Contoh: Andi Pratama">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">No. Register / NIK</label>
+                <input type="text" class="form-control" id="noReg" required placeholder="Contoh: BI.123/2026">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Blok</label>
+                <select class="form-select" id="blokWbp" required>
+                  <option value="">Pilih Blok...</option>
+                  <option value="Blok A">Blok A</option>
+                  <option value="Blok B">Blok B</option>
+                  <option value="Blok C">Blok C</option>
+                  <option value="Blok Lansia">Blok Lansia</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Kamar / Sel</label>
+                <input type="text" class="form-control" id="kamarWbp" required placeholder="Contoh: Kamar 05">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Tanggal Pelanggaran</label>
+                <input type="date" class="form-control" id="tglPelanggaran" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Jenis Pelanggaran</label>
+                <input type="text" class="form-control" id="jenisPelanggaran" required placeholder="Contoh: Kepemilikan Handphone">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Status Proses</label>
+                <select class="form-select" id="statusProses" required>
+                  <option value="Proses Pemeriksaan">Proses Pemeriksaan</option>
+                  <option value="BAP Diserahkan">BAP Diserahkan</option>
+                  <option value="Terima Hasil TPP">Terima Hasil TPP</option>
+                  <option value="Proses Register F">Proses Register F</option>
+                  <option value="Terbit SK Register F">Terbit SK Register F</option>
+                </select>
+              </div>
+              <div class="col-md-12">
+                <label class="form-label">Catatan / Keterangan Tambahan</label>
+                <textarea class="form-control" id="keterangan" rows="3" placeholder="Informasi detail kronologi atau tindak lanjut..."></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan Data</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Pengaturan User (Host Only) -->
+  <div class="modal fade" id="settingsModal" tabindex="-1">
+    <div class="modal-dialog modal-md">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="fa-solid fa-users-gear me-2"></i>Pengaturan Akun & Akses</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <ul class="nav nav-tabs mb-3" id="settingsTab">
+            <li class="nav-item">
+              <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabHost">Akun Host (Admin)</button>
+            </li>
+            <li class="nav-item">
+              <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabViewer">Akun Viewer (Petugas)</button>
+            </li>
+          </ul>
+
+          <div class="tab-content">
+            <!-- Tab Akun Host -->
+            <div class="tab-pane fade show active" id="tabHost">
+              <form id="formUpdateHost">
+                <div class="mb-3">
+                  <label class="form-label">Username Host</label>
+                  <input type="text" class="form-control" id="hostUsernameInput" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Password Baru Host</label>
+                  <input type="password" class="form-control" id="hostPasswordInput" required placeholder="Masukkan password baru">
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Ubah Kredensial Host</button>
+              </form>
+            </div>
+
+            <!-- Tab Akun Viewer -->
+            <div class="tab-pane fade" id="tabViewer">
+              <form id="formAddViewer" class="mb-3">
+                <div class="input-group">
+                  <input type="text" id="newViewerUser" class="form-control" placeholder="Username" required>
+                  <input type="password" id="newViewerPass" class="form-control" placeholder="Password" required>
+                  <button type="submit" class="btn btn-success">+ Tambah</button>
+                </div>
+              </form>
+
+              <h6>Daftar Akun Viewer:</h6>
+              <ul class="list-group" id="viewerUsersList">
+                <!-- Viewer Accounts Injected Here -->
+              </ul>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap 5 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // System Default Accounts Init
+    const defaultAccounts = {
+      host: { username: "admin", password: "admin123" },
+      viewers: [
+        { username: "petugas", password: "user123" }
+      ]
+    };
+
+    // System Sample Data Init
+    const defaultRecords = [
+      {
+        id: "REC-101",
+        nama: "Ahmad Subagja",
+        noReg: "BI.452/2026",
+        blok: "Blok A",
+        kamar: "Kamar 04",
+        tanggal: "2026-11-10",
+        jenis: "Kepemilikan Handphone",
+        status: "Proses Pemeriksaan",
+        keterangan: "Ditemukan saat sidak rutin kamar."
+      },
+      {
+        id: "REC-102",
+        nama: "Rahmat Hidayat",
+        noReg: "BII.102/2026",
+        blok: "Blok B",
+        kamar: "Kamar 02",
+        tanggal: "2026-11-05",
+        jenis: "Senjata Tajam Raflra",
+        status: "Terima Hasil TPP",
+        keterangan: "Pemeriksaan selesai, siap diserahkan ke TPP."
+      },
+      {
+        id: "REC-103",
+        nama: "Syamsul Rizal",
+        noReg: "BI.892/2026",
+        blok: "Blok C",
+        kamar: "Kamar 01",
+        tanggal: "2026-10-28",
+        jenis: "Perkelahian Antar WBP",
+        status: "Terbit SK Register F",
+        keterangan: "SK Register F telah diterbitkan Kalapas."
+      }
+    ];
+
+    // Local Storage Helpers
+    function getAccounts() {
+      const stored = localStorage.getItem('sipelagar_accounts');
+      return stored ? JSON.parse(stored) : defaultAccounts;
+    }
+
+    function saveAccounts(accounts) {
+      localStorage.setItem('sipelagar_accounts', JSON.stringify(accounts));
+    }
+
+    function getRecords() {
+      const stored = localStorage.getItem('sipelagar_records');
+      let records = stored ? JSON.parse(stored) : defaultRecords;
+      
+      // Auto-Migration: BAP di TPPkan -> Terima Hasil TPP
+      let migrated = false;
+      records = records.map(r => {
+        if (r.status === "BAP di TPPkan" || r.status === "BAP di-TPP-kan") {
+          r.status = "Terima Hasil TPP";
+          migrated = true;
+        }
+        return r;
+      });
+      if (migrated) {
+        localStorage.setItem('sipelagar_records', JSON.stringify(records));
+      }
+      return records;
+    }
+
+    function saveRecords(records) {
+      localStorage.setItem('sipelagar_records', JSON.stringify(records));
+    }
+
+    // Active State
+    let currentUserRole = null; // 'host' or 'viewer'
+    let currentEditId = null;
+    let chartKamarInstance = null;
+    let chartWbpInstance = null;
+
+    // DOM Loaded Initialization
+    document.addEventListener('DOMContentLoaded', () => {
+      // Check Existing Session
+      const sessionRole = sessionStorage.getItem('sipelagar_session_role');
+      if (sessionRole) {
+        initApp(sessionRole);
+      } else {
+        document.getElementById('loginScreen').classList.remove('d-none');
+      }
+
+      // Real-Time Cross-Tab Synchronization via 'storage' Event
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'sipelagar_records') {
+          // Trigger live table & charts refresh across viewer/host tabs
+          renderTable();
+          showSyncToast();
+        } else if (e.key === 'sipelagar_accounts') {
+          // Update user list if settings modal is open
+          populateSettingsModal();
+        }
+      });
+
+      // Handlers
+      setupAuthHandlers();
+      setupRecordHandlers();
+    });
+
+    function showSyncToast() {
+      const toast = document.getElementById('syncToast');
+      if (toast) {
+        toast.classList.remove('d-none');
+        setTimeout(() => {
+          toast.classList.add('d-none');
+        }, 4000);
+      }
+    }
+
+    // Auth Handlers
+    function setupAuthHandlers() {
+      const loginForm = document.getElementById('loginForm');
+      loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = document.getElementById('loginUsername').value.trim();
+        const p = document.getElementById('loginPassword').value.trim();
+        const accounts = getAccounts();
+
+        if (u === accounts.host.username && p === accounts.host.password) {
+          sessionStorage.setItem('sipelagar_session_role', 'host');
+          initApp('host');
+        } else {
+          const isViewer = accounts.viewers.some(v => v.username === u && v.password === p);
+          if (isViewer) {
+            sessionStorage.setItem('sipelagar_session_role', 'viewer');
+            initApp('viewer');
+          } else {
+            const alert = document.getElementById('loginAlert');
+            alert.textContent = 'Username atau Password salah!';
+            alert.classList.remove('d-none');
+          }
+        }
+      });
+
+      document.getElementById('btnLogout').addEventListener('click', () => {
+        sessionStorage.removeItem('sipelagar_session_role');
+        location.reload();
+      });
+
+      // Settings Handlers (Host Only)
+      document.getElementById('formUpdateHost').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const accs = getAccounts();
+        accs.host.username = document.getElementById('hostUsernameInput').value.trim();
+        accs.host.password = document.getElementById('hostPasswordInput').value.trim();
+        saveAccounts(accs);
+        alert('Kredensial Host berhasil diubah! Silakan perbarui login Anda di masa mendatang.');
+      });
+
+      document.getElementById('formAddViewer').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const u = document.getElementById('newViewerUser').value.trim();
+        const p = document.getElementById('newViewerPass').value.trim();
+        const accs = getAccounts();
+
+        if (accs.viewers.some(v => v.username === u) || u === accs.host.username) {
+          alert('Username sudah digunakan!');
+          return;
+        }
+
+        accs.viewers.push({ username: u, password: p });
+        saveAccounts(accs);
+        document.getElementById('newViewerUser').value = '';
+        document.getElementById('newViewerPass').value = '';
+        renderViewerList();
+      });
+    }
+
+    function initApp(role) {
+      currentUserRole = role;
+      document.getElementById('loginScreen').classList.add('d-none');
+      document.getElementById('mainApp').classList.remove('d-none');
+
+      // Adjust UI based on Role
+      const roleBadge = document.getElementById('userRoleBadge');
+      const btnAdd = document.getElementById('btnAddRecord');
+      const btnSettings = document.getElementById('btnSettings');
+
+      if (role === 'host') {
+        roleBadge.textContent = 'HOST (Admin)';
+        roleBadge.className = 'badge bg-warning text-dark ms-1';
+        btnAdd.classList.remove('d-none');
+        btnSettings.classList.remove('d-none');
+        populateSettingsModal();
+      } else {
+        roleBadge.textContent = 'VIEWER (Read-Only)';
+        roleBadge.className = 'badge bg-info text-dark ms-1';
+        btnAdd.classList.add('d-none');
+        btnSettings.classList.add('d-none');
+      }
+
+      renderTable();
+    }
+
+    function populateSettingsModal() {
+      const accs = getAccounts();
+      document.getElementById('hostUsernameInput').value = accs.host.username;
+      document.getElementById('hostPasswordInput').value = accs.host.password;
+      renderViewerList();
+    }
+
+    function renderViewerList() {
+      const list = document.getElementById('viewerUsersList');
+      const accs = getAccounts();
+      list.innerHTML = '';
+
+      accs.viewers.forEach((v, index) => {
+        const li = document.createElement('li');
+        li.className = 'list-group-item d-flex justify-content-between align-items-center py-2';
+        li.innerHTML = `
+          <div>
+            <strong>${v.username}</strong>
+            <small class="text-muted d-block">Pass: ${v.password}</small>
+          </div>
+          <button class="btn btn-sm btn-outline-danger" onclick="deleteViewer(${index})">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    function deleteViewer(index) {
+      if (confirm('Hapus akun viewer ini?')) {
+        const accs = getAccounts();
+        accs.viewers.splice(index, 1);
+        saveAccounts(accs);
+        renderViewerList();
+      }
+    }
+
+    // Records Logic
+    function setupRecordHandlers() {
+      document.getElementById('recordForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (currentUserRole !== 'host') return;
+
+        const records = getRecords();
+        const payload = {
+          id: currentEditId ? currentEditId : 'REC-' + Date.now(),
+          nama: document.getElementById('namaWbp').value.trim(),
+          noReg: document.getElementById('noReg').value.trim(),
+          blok: document.getElementById('blokWbp').value,
+          kamar: document.getElementById('kamarWbp').value.trim(),
+          tanggal: document.getElementById('tglPelanggaran').value,
+          jenis: document.getElementById('jenisPelanggaran').value.trim(),
+          status: document.getElementById('statusProses').value,
+          keterangan: document.getElementById('keterangan').value.trim()
+        };
+
+        if (currentEditId) {
+          const idx = records.findIndex(r => r.id === currentEditId);
+          if (idx !== -1) records[idx] = payload;
+        } else {
+          records.unshift(payload);
+        }
+
+        saveRecords(records);
+        bootstrap.Modal.getInstance(document.getElementById('recordModal')).hide();
+        renderTable();
+      });
+
+      // Filter events
+      document.getElementById('searchInput').addEventListener('input', renderTable);
+      document.getElementById('filterStatus').addEventListener('change', renderTable);
+      document.getElementById('filterBlok').addEventListener('change', renderTable);
+
+      // Export CSV
+      document.getElementById('btnExportCSV').addEventListener('click', exportToCSV);
+
+      // Reset Modal Title on Add
+      document.getElementById('btnAddRecord').addEventListener('click', () => {
+        currentEditId = null;
+        document.getElementById('recordModalTitle').textContent = 'Tambah Record Pelanggaran';
+        document.getElementById('recordForm').reset();
+      });
+    }
+
+    function renderTable() {
+      const records = getRecords();
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const statusFilter = document.getElementById('filterStatus').value;
+      const blokFilter = document.getElementById('filterBlok').value;
+
+      const filtered = records.filter(r => {
+        const matchesSearch = r.nama.toLowerCase().includes(search) ||
+                              r.noReg.toLowerCase().includes(search) ||
+                              r.jenis.toLowerCase().includes(search) ||
+                              r.kamar.toLowerCase().includes(search);
+        const matchesStatus = statusFilter === "" || r.status === statusFilter;
+        const matchesBlok = blokFilter === "" || r.blok === blokFilter;
+        return matchesSearch && matchesStatus && matchesBlok;
+      });
+
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada data pelanggaran ditemukan.</td></tr>`;
+      } else {
+        filtered.forEach(r => {
+          const tr = document.createElement('tr');
+          const badgeClass = getBadgeClass(r.status);
+
+          let actionButtons = '';
+          if (currentUserRole === 'host') {
+            actionButtons = `
+              <button class="btn btn-sm btn-outline-primary me-1" onclick="editRecord('${r.id}')"><i class="fa-solid fa-pen"></i></button>
+              <button class="btn btn-sm btn-outline-danger" onclick="deleteRecord('${r.id}')"><i class="fa-solid fa-trash"></i></button>
+            `;
+          } else {
+            actionButtons = `<span class="badge bg-light text-dark">Read-Only</span>`;
+          }
+
+          tr.innerHTML = `
+            <td class="ps-3"><small class="text-muted">${r.tanggal}</small></td>
+            <td>
+              <div class="fw-bold">${r.nama}</div>
+              <small class="text-muted">${r.noReg}</small>
+            </td>
+            <td>
+              <div>${r.kamar}</div>
+              <small class="text-muted">${r.blok}</small>
+            </td>
+            <td>${r.jenis}</td>
+            <td><span class="badge badge-status ${badgeClass}">${r.status}</span></td>
+            <td><small class="text-muted">${r.keterangan || '-'}</small></td>
+            <td class="text-end pe-3 no-print">${actionButtons}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      updateStats(records);
+      renderCharts(records);
+    }
+
+    function getBadgeClass(status) {
+      switch (status) {
+        case 'Proses Pemeriksaan': return 'status-proses-pemeriksaan';
+        case 'BAP Diserahkan': return 'status-bap-diserahkan';
+        case 'Terima Hasil TPP': return 'status-terima-hasil-tpp';
+        case 'Proses Register F': return 'status-proses-register-f';
+        case 'Terbit SK Register F': return 'status-terbit-sk-register-f';
+        default: return 'bg-secondary text-white';
+      }
+    }
+
+    function updateStats(records) {
+      document.getElementById('countPemeriksaan').textContent = records.filter(r => r.status === 'Proses Pemeriksaan').length;
+      document.getElementById('countDiserahkan').textContent = records.filter(r => r.status === 'BAP Diserahkan').length;
+      document.getElementById('countTPP').textContent = records.filter(r => r.status === 'Terima Hasil TPP').length;
+      document.getElementById('countRegF').textContent = records.filter(r => r.status === 'Proses Register F').length;
+      document.getElementById('countSK').textContent = records.filter(r => r.status === 'Terbit SK Register F').length;
+    }
+
+    function renderCharts(records) {
+      // Data Processing for Charts
+      const kamarCounts = {};
+      const wbpCounts = {};
+
+      records.forEach(r => {
+        const kamarKey = `${r.kamar} (${r.blok})`;
+        kamarCounts[kamarKey] = (kamarCounts[kamarKey] || 0) + 1;
+
+        const wbpKey = `${r.nama} (${r.noReg})`;
+        wbpCounts[wbpKey] = (wbpCounts[wbpKey] || 0) + 1;
+      });
+
+      // Sort and take Top 5
+      const sortedKamar = Object.entries(kamarCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+
+      const sortedWbp = Object.entries(wbpCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+
+      // Render Chart Kamar
+      const ctxKamar = document.getElementById('chartKamar').getContext('2d');
+      if (chartKamarInstance) chartKamarInstance.destroy();
+      chartKamarInstance = new Chart(ctxKamar, {
+        type: 'bar',
+        data: {
+          labels: sortedKamar.map(item => item[0]),
+          datasets: [{
+            label: 'Jumlah Pelanggaran',
+            data: sortedKamar.map(item => item[1]),
+            backgroundColor: 'rgba(239, 68, 68, 0.75)',
+            borderColor: '#ef4444',
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { ticks: { stepSize: 1, precision: 0 } } }
+        }
+      });
+
+      // Render Chart WBP
+      const ctxWbp = document.getElementById('chartWbp').getContext('2d');
+      if (chartWbpInstance) chartWbpInstance.destroy();
+      chartWbpInstance = new Chart(ctxWbp, {
+        type: 'bar',
+        data: {
+          labels: sortedWbp.map(item => item[0]),
+          datasets: [{
+            label: 'Jumlah Pelanggaran',
+            data: sortedWbp.map(item => item[1]),
+            backgroundColor: 'rgba(245, 158, 11, 0.75)',
+            borderColor: '#f59e0b',
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { ticks: { stepSize: 1, precision: 0 } } }
+        }
+      });
+    }
+
+    function editRecord(id) {
+      if (currentUserRole !== 'host') return;
+      const records = getRecords();
+      const r = records.find(item => item.id === id);
+      if (!r) return;
+
+      currentEditId = id;
+      document.getElementById('recordModalTitle').textContent = 'Edit Record Pelanggaran';
+      document.getElementById('namaWbp').value = r.nama;
+      document.getElementById('noReg').value = r.noReg;
+      document.getElementById('blokWbp').value = r.blok;
+      document.getElementById('kamarWbp').value = r.kamar;
+      document.getElementById('tglPelanggaran').value = r.tanggal;
+      document.getElementById('jenisPelanggaran').value = r.jenis;
+      document.getElementById('statusProses').value = r.status;
+      document.getElementById('keterangan').value = r.keterangan || '';
+
+      const modal = new bootstrap.Modal(document.getElementById('recordModal'));
+      modal.show();
+    }
+
+    function deleteRecord(id) {
+      if (currentUserRole !== 'host') return;
+      if (confirm('Apakah Anda yakin ingin menghapus catatan pelanggaran ini?')) {
+        let records = getRecords();
+        records = records.filter(r => r.id !== id);
+        saveRecords(records);
+        renderTable();
+      }
+    }
+
+    function exportToCSV() {
+      const records = getRecords();
+      let csvContent = "data:text/csv;charset=utf-8,ID,Tanggal,Nama WBP,No Reg,Blok,Kamar,Jenis Pelanggaran,Status,Keterangan\n";
+
+      records.forEach(r => {
+        const row = [
+          r.id,
+          r.tanggal,
+          `"${r.nama}"`,
+          `"${r.noReg}"`,
+          `"${r.blok}"`,
+          `"${r.kamar}"`,
+          `"${r.jenis}"`,
+          `"${r.status}"`,
+          `"${r.keterangan || ''}"`
+        ].join(",");
+        csvContent += row + "\n";
+      });
+
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `Data_Pelanggaran_WBP_Sungguminasa_${new Date().toISOString().slice(0,10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  </script>
+</body>
+</html>
